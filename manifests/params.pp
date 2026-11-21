@@ -19,8 +19,8 @@ class heat::params {
       $engine_package_name         = 'openstack-heat-engine'
       $common_package_name         = 'openstack-heat-common'
       # service names
-      $api_service_name            = 'openstack-heat-api'
-      $api_cfn_service_name        = 'openstack-heat-api-cfn'
+      $api_service_name            = undef
+      $api_cfn_service_name        = undef
       $engine_service_name         = 'openstack-heat-engine'
       # WSGI scripts
       $heat_wsgi_script_path           = '/var/www/cgi-bin/heat'
@@ -34,8 +34,16 @@ class heat::params {
       $engine_package_name         = 'heat-engine'
       $common_package_name         = 'heat-common'
       # service names
-      $api_service_name            = 'heat-api'
-      $api_cfn_service_name        = 'heat-api-cfn'
+      case $facts['os']['name'] {
+        'Ubuntu': {
+          $api_service_name     = undef
+          $api_cfn_service_name = undef
+        }
+        default: {
+          $api_service_name     = 'heat-api'
+          $api_cfn_service_name = 'heat-api-cfn'
+        }
+      }
       $engine_service_name         = 'heat-engine'
       # WSGI scripts
       $heat_wsgi_script_path           = '/usr/lib/cgi-bin/heat'

@@ -2,24 +2,38 @@ require 'spec_helper'
 
 describe 'heat::api_cfn' do
 
-  let :params do
-    {
-      :enabled        => true,
-      :manage_service => true,
+  let :pre_condition do
+    <<-EOS
+    include apache
+    class { 'heat::keystone::authtoken':
+       password => 'a_big_secret',
     }
+EOS
   end
 
   shared_examples_for 'heat-api-cfn' do
-    let :pre_condition do
-      "class {'heat::keystone::authtoken':
-         password => 'a_big_secret',
-       }"
+    let :params do
+      {
+        :service_name => 'apache',
+      }
     end
 
-    context 'config params' do
-      it { is_expected.to contain_class('heat') }
-      it { is_expected.to contain_class('heat::params') }
-      it { is_expected.to contain_class('heat::policy') }
+    it { is_expected.to contain_class('heat') }
+    it { is_expected.to contain_class('heat::params') }
+    it { is_expected.to contain_class('heat::policy') }
+
+    it 'installs heat-api-cfn package' do
+      is_expected.to contain_package('heat-api-cfn').with(
+        :ensure => 'present',
+        :name   => platform_params[:api_cfn_package_name],
+        :tag    => ['openstack', 'heat-package'],
+      )
+    end
+  end
+
+  shared_examples_for 'heat-api-cfn with standalone service' do
+    let :params do
+      {}
     end
 
     [{:enabled => true}, {:enabled => false}].each do |param_hash|
@@ -29,9 +43,8 @@ describe 'heat::api_cfn' do
         end
 
         it 'configures heat-api-cfn service' do
-
           is_expected.to contain_service('heat-api-cfn').with(
-            :ensure     => (params[:manage_service] && params[:enabled]) ? 'running' : 'stopped',
+            :ensure     => params[:enabled] ? 'running' : 'stopped',
             :name       => platform_params[:api_cfn_service_name],
             :enable     => params[:enabled],
             :hasstatus  => true,
@@ -47,7 +60,8 @@ describe 'heat::api_cfn' do
       before do
         params.merge!({
           :manage_service => false,
-          :enabled        => false })
+          :enabled        => false
+        })
       end
 
       it 'does not configure heat-api-cfn service' do
@@ -55,6 +69,20 @@ describe 'heat::api_cfn' do
       end
     end
 
+    context 'when running heat-api-cfn in wsgi' do
+      before do
+        params.merge!({ :service_name => 'httpd' })
+      end
+
+      it 'configures heat-api-cfn service with Apache' do
+        is_expected.to contain_service('heat-api-cfn').with(
+          :ensure => 'stopped',
+          :name   => platform_params[:api_cfn_service_name],
+          :enable => false,
+          :tag    => 'heat-service',
+        )
+      end
+    end
   end
 
   on_supported_os({
@@ -68,12 +96,20 @@ describe 'heat::api_cfn' do
       let :platform_params do
         case facts[:os]['family']
         when 'Debian'
-          { :api_cfn_service_name => 'heat-api-cfn' }
+          if facts[:os]['name'] == 'Ubuntu'
+            { :api_cfn_package_name => 'heat-api-cfn' }
+          else
+            { :api_cfn_package_name => 'heat-api-cfn',
+              :api_cfn_service_name => 'heat-api-cfn' }
+          end
         when 'RedHat'
-          { :api_cfn_service_name => 'openstack-heat-api-cfn' }
+          { :api_cfn_package_name => 'openstack-heat-api-cfn' }
         end
       end
 
+      if facts[:os]['family'] == 'Debian' and facts[:os]['name'] != 'Ubuntu'
+        it_behaves_like 'heat-api-cfn with standalone service'
+      end
       it_behaves_like 'heat-api-cfn'
     end
   end

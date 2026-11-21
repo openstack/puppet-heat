@@ -46,15 +46,15 @@ class heat::api (
       'httpd': {
         Service <| title == 'httpd' |> { tag +> 'heat-service' }
 
-        service { 'heat-api':
-          ensure => 'stopped',
-          name   => $heat::params::api_service_name,
-          enable => false,
-          tag    => ['heat-service'],
+        if $heat::params::api_service_name {
+          service { 'heat-api':
+            ensure => 'stopped',
+            name   => $heat::params::api_service_name,
+            enable => false,
+            tag    => 'heat-service',
+          }
+          Service['heat-api'] -> Service['httpd']
         }
-
-        # we need to make sure heat-api/eventlet is stopped before trying to start apache
-        Service['heat-api'] -> Service['httpd']
 
         # On any paste-api.ini config change, we must restart Heat API.
         Heat_api_paste_ini<||> ~> Service['httpd']

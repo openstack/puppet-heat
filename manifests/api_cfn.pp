@@ -49,14 +49,15 @@ class heat::api_cfn (
       'httpd': {
         Service <| title == 'httpd' |> { tag +> 'heat-service' }
 
-        service { 'heat-api-cfn':
-          ensure => 'stopped',
-          name   => $heat::params::api_cfn_service_name,
-          enable => false,
-          tag    => ['heat-service'],
+        if $heat::params::api_cfn_service_name {
+          service { 'heat-api-cfn':
+            ensure => 'stopped',
+            name   => $heat::params::api_cfn_service_name,
+            enable => false,
+            tag    => 'heat-service',
+          }
+          Service['heat-api-cfn'] -> Service['httpd']
         }
-        # we need to make sure heat-api-cfn/eventlet is stopped before trying to start apache
-        Service['heat-api-cfn'] -> Service['httpd']
 
         # On any paste-api.ini config change, we must restart Heat API.
         Heat_api_paste_ini<||> ~> Service['httpd']

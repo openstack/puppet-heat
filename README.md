@@ -1,12 +1,9 @@
-Team and repository tags
-========================
+puppet-heat
+===========
 
-[![Team and repository tags](https://governance.openstack.org/tc/badges/puppet-heat.svg)](https://governance.openstack.org/tc/reference/tags/index.html)
+![Repository tags](https://governance.openstack.org/tc/badges/puppet-heat.svg)
 
 <!-- Change things from this point on -->
-
-puppet-heat
-=============
 
 #### Table of Contents
 
